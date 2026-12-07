@@ -17,11 +17,13 @@ hubble_backup_interval: 12h # x6 retained = 3 days of restore points
 hubble_backup_initial_delay: 6h
 
 hubble_mode_args:
-  - --upstream bsky.network
+  - --upstream relay1.us-east.bsky.network
   - --upstream-mode-relay
   - --deep-crawl
 
 hubble_tuning_args:
+  - --upstream-concurrency 12 # relay requests (in relay mode); default 128
+  - --upstream-qps 64 # relay requests (in relay mode); default 1000
   - --repo-backpressure-retry-sleep 200
   - --repo-backpressure-max-retries 2048
   - --max-repo-actors 32768

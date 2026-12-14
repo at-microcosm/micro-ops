@@ -1,0 +1,7 @@
+---
+- name: restart constellation
+  ansible.builtin.systemd_service:
+    name: constellation
+    state: restarted
+    daemon_reload: true
+  tags: service

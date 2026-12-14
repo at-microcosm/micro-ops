@@ -1,0 +1,11 @@
+---
+- name: Deploy constellation
+  hosts: constellation
+  become: true
+  roles:
+    - base
+    - role: xfs_volume
+      xfs_volume_device: "{{ constellation_storage_device }}"
+      xfs_volume_mount: "{{ constellation_storage_mount }}"
+      when: constellation_storage_device is defined
+    - constellation

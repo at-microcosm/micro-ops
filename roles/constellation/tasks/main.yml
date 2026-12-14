@@ -1,0 +1,136 @@
+---
+# tags:
+#   - `build`: toolchain + compile
+#   - `service`: config + systemd
+#   - `swap`: swapfile (removeme)
+
+- name: resolve per-host extra env # or fail fast
+  ansible.builtin.set_fact:
+    constellation_extra_env: "{{ constellation_extra_env }}"
+  tags: service
+
+- name: install build deps
+  ansible.builtin.apt:
+    name:
+      - git
+      - build-essential
+      - pkg-config
+      - libssl-dev
+      - libclang-dev # for rocksdb
+    update_cache: true
+    cache_valid_time: 3600
+  tags: build
+
+- name: create constellation user
+  ansible.builtin.user:
+    name: "{{ constellation_user }}"
+    home: "{{ constellation_home }}"
+    shell: /bin/bash
+    create_home: true
+  tags: [build, service]
+
+- name: install rustup
+  become: true
+  become_user: "{{ constellation_user }}"
+  ansible.builtin.shell:
+    chdir: "{{ constellation_home }}"
+    cmd: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+    creates: "{{ constellation_home }}/.cargo/bin/rustup"
+  tags: build
+
+- name: clone/update constellation
+  become: true
+  become_user: "{{ constellation_user }}"
+  ansible.builtin.git:
+    repo: "{{ constellation_repo }}"
+    dest: "{{ constellation_home }}/microcosm-rs"
+    version: "{{ constellation_version }}"
+  register: constellation_repo_co
+  tags: build
+
+- name: check for a built constellation
+  ansible.builtin.stat:
+    path: "{{ constellation_home }}/microcosm-rs/target/release/main"
+  register: constellation_binary
+  tags: build
+
+- name: build constellation (slow!)
+  become: true
+  become_user: "{{ constellation_user }}"
+  ansible.builtin.command:
+    cmd: "{{ constellation_home }}/.cargo/bin/cargo build --release"
+    chdir: "{{ constellation_home }}/microcosm-rs/constellation"
+  when: constellation_repo_co.changed or not constellation_binary.stat.exists or force_build is defined
+  notify: restart constellation
+  tags: build
+
+# note: swap size can only be changed manually once set up
+- name: create swapfile
+  community.general.filesize:
+    path: "{{ constellation_swapfile }}"
+    size: "{{ constellation_swapfile_size }}"
+    owner: root
+    group: root
+    mode: '0600'
+  tags: [service, swap]
+
+- name: format swapfile
+  community.general.filesystem:
+    fstype: swap
+    dev: "{{ constellation_swapfile }}"
+  tags: [service, swap]
+
+- name: swapfile in fstab
+  ansible.posix.mount:
+    path: none
+    src: "{{ constellation_swapfile }}"
+    fstype: swap
+    opts: sw
+    state: present
+  tags: [service, swap]
+
+- name: read active swaps
+  ansible.builtin.command: swapon --show=NAME --noheadings
+  register: constellation_active_swaps
+  changed_when: false
+  check_mode: false
+  tags: [service, swap]
+
+- name: enable swapfile
+  ansible.builtin.command: "swapon {{ constellation_swapfile }}"
+  when: constellation_swapfile not in constellation_active_swaps.stdout_lines
+  tags: [service, swap]
+
+- name: lower swappiness
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: '10'
+    sysctl_file: /etc/sysctl.d/30-swappiness.conf
+    sysctl_set: true
+  tags: [service, swap]
+
+- name: install constellation environment file
+  ansible.builtin.template:
+    src: constellation.env.j2
+    dest: "{{ constellation_home }}/constellation.env"
+    owner: "{{ constellation_user }}"
+    group: "{{ constellation_user }}"
+    mode: '0640'
+  notify: restart constellation
+  tags: service
+
+- name: install constellation systemd unit
+  ansible.builtin.template:
+    src: constellation.service.j2
+    dest: /etc/systemd/system/constellation.service
+    mode: '0644'
+  notify: restart constellation
+  tags: service
+
+- name: enable constellation
+  ansible.builtin.systemd_service:
+    name: constellation
+    enabled: true
+    state: started
+    daemon_reload: true
+  tags: service

@@ -6,6 +6,7 @@
 #
 # needs `-e @secrets.yml`
 
+- import_playbook: constellation.yml
 - import_playbook: gateway.yml
 - import_playbook: hubble.yml
 - import_playbook: jetstream.yml

@@ -1,0 +1,11 @@
+---
+ansible_host: constellation-serv-01
+tailscale_ip: 100.101.246.54
+public_ipv4: 38.9.99.252
+firewall_enabled: true
+
+constellation_swapfile_size: 40G
+
+constellation_tuning_args:
+  - --rocksdb-cache-mb 16384
+  - --rocksdb-statistics

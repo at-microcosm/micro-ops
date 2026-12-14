@@ -1,0 +1,37 @@
+{% set exclude_args = [] %}
+{% for exclude in constellation_excludes %}
+{% set _ = exclude_args.append('--exclude ' ~ exclude) %}
+{% endfor %}
+# Managed by Ansible (roles/constellation)
+[Unit]
+Description=constellation backlink index
+Wants=network-online.target
+After=network-online.target
+# keep retrying forever
+StartLimitIntervalSec=0
+# require an existing db to be present before starting
+ConditionPathExists={{ constellation_data_dir }}
+
+[Service]
+User={{ constellation_user }}
+Group={{ constellation_user }}
+Type=simple
+EnvironmentFile={{ constellation_home }}/constellation.env
+ExecStart={{ constellation_home }}/microcosm-rs/target/release/main \
+    --backend rocks \
+    --data {{ constellation_data_dir }} \
+    --bind {{ constellation_bind }} \
+    --jetstream {{ constellation_jetstream }} \
+    --did-web-domain {{ constellation_did_web_domain }} \
+    --collect-metrics \
+    --bind-metrics {{ constellation_metrics_bind }} \
+    {{ (exclude_args + constellation_tuning_args) | join(' \\\n    ') }}
+Restart=always
+RestartSec=2
+KillSignal=SIGINT
+LimitNOFILE=524288
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

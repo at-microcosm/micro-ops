@@ -64,3 +64,28 @@ ansible-playbook -e @secrets.yml --skip-tags certs playbooks/gateway.yml
 currently gateways each get their own certs with certbot, but we manage nginx
 tls config manually. unexpected validation requests are forwarded to the other
 gateway hosts.
+
+
+## constellation
+
+backlink index. [constellation source](https://tangled.org/microcosm.blue/microcosm-rs).
+
+no public access, requests are proxied through gateways (see above) over the tailnet.
+
+- main config: [`inventory/group_vars/constellation.yml`](./inventory/group_vars/constellation.yml)
+- per-host config in [`inventory/host_vars/`](./inventory/host_vars/)
+- playbook: [`playbooks/constellation.yml`](./playbooks/constellation.yml)
+
+first-run setup needs the db restored from the public backup:
+
+```bash
+# log in as `constellation` user
+cd ~
+# proably run this in tmux, it takes a while:
+./microcosm-rs/target/release/rocks-restore-from-backup ./data-download
+# should complete with "backup restored."
+mv ./data-download ./data
+
+# and then as a user who can systemctl,
+systemctl start constellation
+```

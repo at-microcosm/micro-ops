@@ -1,0 +1,15 @@
+---
+# rustup + the stable toolchain, installed for one user in their ~/.cargo.
+# cargo ends up at <home>/.cargo/bin/cargo.
+#
+# params:
+#   - rust_toolchain_user: must already exist
+#   - rust_toolchain_home: that user's home
+
+- name: install rustup for {{ rust_toolchain_user }}
+  become: true
+  become_user: "{{ rust_toolchain_user }}"
+  ansible.builtin.shell:
+    chdir: "{{ rust_toolchain_home }}"
+    cmd: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+    creates: "{{ rust_toolchain_home }}/.cargo/bin/rustup"

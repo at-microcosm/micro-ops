@@ -37,13 +37,12 @@
     create_home: true
   tags: [build, service]
 
-- name: install rustup
-  become: true
-  become_user: "{{ hubble_user }}"
-  ansible.builtin.shell:
-    chdir: "{{ hubble_home }}"
-    cmd: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
-    creates: "{{ hubble_home }}/.cargo/bin/rustup"
+- name: rust toolchain
+  ansible.builtin.import_role:
+    name: rust_toolchain
+  vars:
+    rust_toolchain_user: "{{ hubble_user }}"
+    rust_toolchain_home: "{{ hubble_home }}"
   tags: build
 
 - name: clone/update hubble
@@ -56,13 +55,19 @@
   register: hubble_repo_co
   tags: build
 
+- name: check for a built hubble
+  ansible.builtin.stat:
+    path: "{{ hubble_home }}/hubble/target/release/hubble"
+  register: hubble_binary
+  tags: build
+
 - name: build hubble (slow!)
   become: true
   become_user: "{{ hubble_user }}"
   ansible.builtin.command:
     cmd: "{{ hubble_home }}/.cargo/bin/cargo build --release -p hubble --features jemalloc"
     chdir: "{{ hubble_home }}/hubble"
-  when: hubble_repo_co.changed or force_build is defined
+  when: hubble_repo_co.changed or not hubble_binary.stat.exists or force_build is defined
   notify: restart hubble
   tags: build
 

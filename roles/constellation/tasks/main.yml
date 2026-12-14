@@ -29,13 +29,12 @@
     create_home: true
   tags: [build, service]
 
-- name: install rustup
-  become: true
-  become_user: "{{ constellation_user }}"
-  ansible.builtin.shell:
-    chdir: "{{ constellation_home }}"
-    cmd: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
-    creates: "{{ constellation_home }}/.cargo/bin/rustup"
+- name: rust toolchain
+  ansible.builtin.import_role:
+    name: rust_toolchain
+  vars:
+    rust_toolchain_user: "{{ constellation_user }}"
+    rust_toolchain_home: "{{ constellation_home }}"
   tags: build
 
 - name: clone/update constellation

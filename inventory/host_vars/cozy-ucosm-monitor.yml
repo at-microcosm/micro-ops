@@ -1,3 +1,5 @@
+# thinkpad x240: MUST NOT enable wake-on-lan in bios, or else ethernet doesn't
+# negotiate gigabit and stays at an unused 10MB/s link (scrapes over wifi)
 ---
 ansible_host: cozy-ucosm-monitor
 ansible_user: phil

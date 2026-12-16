@@ -1,0 +1,30 @@
+# Managed by Ansible (roles/lightrail)
+[Unit]
+Description=lightrail listReposByCollection index
+Wants=network-online.target
+After=network-online.target
+# keep retrying forever
+StartLimitIntervalSec=0
+# require an existing db to be present before starting
+ConditionPathExists={{ lightrail_db_path }}
+
+[Service]
+User={{ lightrail_user }}
+Group={{ lightrail_user }}
+Type=simple
+EnvironmentFile={{ lightrail_home }}/lightrail.env
+ExecStart={{ lightrail_home }}/lightrail/target/release/lightrail \
+    --subscribe {{ lightrail_subscribe }} \
+    --db-path {{ lightrail_db_path }} \
+    --listen {{ lightrail_bind }} \
+    --metrics-listen {{ lightrail_metrics_bind }} \
+    {{ (lightrail_mode_args + lightrail_tuning_args) | join(' \\\n    ') }}
+Restart=always
+RestartSec=2
+KillSignal=SIGINT
+LimitNOFILE=524288
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

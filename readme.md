@@ -44,6 +44,24 @@ each host has its own bucket; everything else has a group default. each host
 gets its own prefix within its bucket, named after its inventory name.
 
 
+## lightrail
+
+lightweight `com.atproto.sync.listReposByCollection`. [lightrail source](https://tangled.org/microcosm.blue/lightrail)
+
+- main config: [`inventory/group_vars/lightrail.yml`](./inventory/group_vars/lightrail.yml)
+- per-host config in [`inventory/host_vars/`](./inventory/host_vars/)
+- playbook: [`playbooks/lightrail.yml`](./playbooks/lightrail.yml)
+
+```bash
+ansible-playbook -e @secrets.yml playbooks/lightrail.yml
+
+# without acme-tls (ie., new host before dns)
+ansible-playbook -e @secrets.yml --skip-tags certs playbooks/lightrail.yml
+```
+
+the service expects the database to already exist. fjall dbs can be copied offline (lightrail stopped). creating an empty dir (`mkdir /home/lightrail/data`) probably works for fresh backfill. then, `systemctl start lightrail`.
+
+
 ## gateway
 
 public reverse proxy to home hosts over tailnet. tls, rate limiting, smol cache.

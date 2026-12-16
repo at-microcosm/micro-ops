@@ -1,0 +1,92 @@
+---
+# tags:
+#   - `build`: toolchain + compile
+#   - `service`: config + systemd
+
+- name: resolve per-host extra env # or fail fast
+  ansible.builtin.set_fact:
+    lightrail_extra_env: "{{ lightrail_extra_env }}"
+  tags: service
+
+- name: resolve admin password # or fail fast, before the slow build
+  ansible.builtin.set_fact:
+    lightrail_admin_password: "{{ lightrail_admin_password }}"
+  no_log: true
+  tags: service
+
+- name: install build deps
+  ansible.builtin.apt:
+    name:
+      - git
+      - build-essential
+    update_cache: true
+    cache_valid_time: 3600
+  tags: build
+
+- name: create lightrail user
+  ansible.builtin.user:
+    name: "{{ lightrail_user }}"
+    home: "{{ lightrail_home }}"
+    shell: /bin/bash
+    create_home: true
+  tags: [build, service]
+
+- name: rust toolchain
+  ansible.builtin.import_role:
+    name: rust_toolchain
+  vars:
+    rust_toolchain_user: "{{ lightrail_user }}"
+    rust_toolchain_home: "{{ lightrail_home }}"
+  tags: build
+
+- name: clone/update lightrail
+  become: true
+  become_user: "{{ lightrail_user }}"
+  ansible.builtin.git:
+    repo: "{{ lightrail_repo }}"
+    dest: "{{ lightrail_home }}/lightrail"
+    version: "{{ lightrail_version }}"
+  register: lightrail_repo_co
+  tags: build
+
+- name: check for a built lightrail
+  ansible.builtin.stat:
+    path: "{{ lightrail_home }}/lightrail/target/release/lightrail"
+  register: lightrail_binary
+  tags: build
+
+- name: build lightrail (slow!)
+  become: true
+  become_user: "{{ lightrail_user }}"
+  ansible.builtin.command:
+    cmd: "{{ lightrail_home }}/.cargo/bin/cargo build --release"
+    chdir: "{{ lightrail_home }}/lightrail"
+  when: lightrail_repo_co.changed or not lightrail_binary.stat.exists or force_build is defined
+  notify: restart lightrail
+  tags: build
+
+- name: install lightrail environment file
+  ansible.builtin.template:
+    src: lightrail.env.j2
+    dest: "{{ lightrail_home }}/lightrail.env"
+    owner: "{{ lightrail_user }}"
+    group: "{{ lightrail_user }}"
+    mode: '0640'
+  notify: restart lightrail
+  tags: service
+
+- name: install lightrail systemd unit
+  ansible.builtin.template:
+    src: lightrail.service.j2
+    dest: /etc/systemd/system/lightrail.service
+    mode: '0644'
+  notify: restart lightrail
+  tags: service
+
+- name: enable lightrail
+  ansible.builtin.systemd_service:
+    name: lightrail
+    enabled: true
+    state: started
+    daemon_reload: true
+  tags: service

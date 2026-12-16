@@ -1,0 +1,22 @@
+---
+- name: Deploy lightrail
+  hosts: lightrail
+  become: true
+  roles:
+    - base
+    - role: xfs_volume
+      xfs_volume_device: "{{ lightrail_storage_device }}"
+      xfs_volume_mount: "{{ lightrail_storage_mount }}"
+      when: lightrail_storage_device is defined
+    - lightrail
+    - role: nginx
+      nginx_names:
+        - "{{ lightrail_public_host }}"
+    - lightrail_proxy
+    - role: nginxlog_exporter
+      nginxlog_exporter_logs:
+        - lightrail
+      nginxlog_exporter_format: "{{ nginx_log_format }}"
+    - role: cert_check
+      cert_check_names:
+        - "{{ lightrail_public_host }}"

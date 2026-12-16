@@ -1,0 +1,39 @@
+---
+lightrail_public_host: lightrail.microcosm.blue
+
+lightrail_user: lightrail
+lightrail_home: /home/lightrail
+
+lightrail_repo: https://tangled.org/microcosm.blue/lightrail
+lightrail_version: main
+
+lightrail_db_path: "{{ lightrail_home }}/data"
+
+lightrail_subscribe: https://bsky.network
+
+lightrail_port: 2511
+lightrail_bind: "127.0.0.1:{{ lightrail_port }}"
+
+lightrail_metrics_port: 8766
+lightrail_metrics_bind: "{{ tailscale_ip }}:{{ lightrail_metrics_port }}"
+
+lightrail_rust_log: "warn,lightrail=info"
+
+lightrail_extra_env: {}
+
+# for $request_time (`nginx_http_response_time_seconds_hist`)
+nginxlog_exporter_histogram_buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 10, 30, 60]
+
+firewall_public_tcp: [80, 443]
+
+scrape_targets:
+  - job: host
+    port: "{{ node_exporter_port }}"
+    labels:
+      role: lightrail
+  - job: lightrail
+    port: "{{ lightrail_metrics_port }}"
+  - job: nginx
+    port: "{{ nginxlog_exporter_port }}"
+    labels:
+      role: lightrail

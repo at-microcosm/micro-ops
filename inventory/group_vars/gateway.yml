@@ -10,9 +10,8 @@ gateway_sites:
         backup: false
       - host: orion
         backup: true
-      # soon
-      # - host: constellation-serv-01
-      #   backup: true
+      - host: constellation-serv-01
+        backup: true
 
   - name: ufos-api.microcosm.blue
     log: ufos

@@ -1,0 +1,13 @@
+---
+ansible_host: lightrail-serv-01
+tailscale_ip: 100.105.116.3
+public_ipv4: 38.9.97.153
+firewall_enabled: true
+
+lightrail_mode_args:
+  - --deep-crawl
+
+lightrail_tuning_args:
+  - --max-firehose-workers 16
+  - --max-resync-workers 32
+  - --max-deep-crawl-workers 64

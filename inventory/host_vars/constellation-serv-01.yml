@@ -7,5 +7,5 @@ firewall_enabled: true
 constellation_swapfile_size: 40G
 
 constellation_tuning_args:
-  - --rocksdb-cache-mb 16384
+  - --rocksdb-cache-mb 12288
   - --rocksdb-statistics

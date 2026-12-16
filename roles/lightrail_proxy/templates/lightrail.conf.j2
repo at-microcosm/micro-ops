@@ -1,0 +1,22 @@
+# Managed by Ansible (roles/lightrail_proxy)
+upstream lightrail_app {
+    server {{ lightrail_bind }};
+    keepalive 16;
+}
+
+server {
+    server_name {{ lightrail_public_host }};
+    include snippets/tls-{{ lightrail_public_host }}.conf;
+    include snippets/acme.conf;
+
+    include snippets/cors.conf;
+
+    access_log /var/log/nginx/lightrail-access.log exporter;
+    error_log /var/log/nginx/lightrail-error.log;
+
+    location / {
+        proxy_pass http://lightrail_app;
+        include snippets/proxy.conf;
+        proxy_set_header Connection ""; # upstream keepalive
+    }
+}

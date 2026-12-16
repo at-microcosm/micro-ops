@@ -10,6 +10,7 @@
 - import_playbook: gateway.yml
 - import_playbook: hubble.yml
 - import_playbook: jetstream.yml
+- import_playbook: lightrail.yml
 - import_playbook: plc.yml
 
 # no monitor.yml, run manually with --ask-become-pass

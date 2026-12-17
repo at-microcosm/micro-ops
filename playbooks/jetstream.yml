@@ -10,3 +10,6 @@
       nginx_names:
         - "{{ jetstream_public_host }}"
     - jetstream_proxy
+    - role: cert_check
+      cert_check_names:
+        - "{{ jetstream_public_host }}"

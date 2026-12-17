@@ -1,5 +1,10 @@
-// Managed by Ansible (roles/os_updates). sorts after 50unattended-upgrades, to
-// override. origins left at default (ubuntu: security)
+// Managed by Ansible (roles/os_updates). overrides 50unattended-upgrades
+
+// include tailscale in unattended
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Tailscale,site=pkgs.tailscale.com";
+};
+
 Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
 Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";

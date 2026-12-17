@@ -10,18 +10,18 @@ constellation_data_dir: "{{ constellation_home }}/data"
 constellation_jetstream: wss://jetstream1.us-east.fire.hose.cam/subscribe
 constellation_did_web_domain: constellation.microcosm.blue
 
-# temporary consumer protection
-constellation_excludes:
-  - fm.teal.feed.play:did:plc:2jhh3uoj2xrv2hikuirttbi7
-  - fm.teal.feed.play:did:plc:ygrxeqp3t2bwetes37xoy6vy
-  - fm.teal.feed.play:did:plc:hubo577f4nnnuxtxvzk5nb5j
-
-# the gateways' `upstream_port` for constellation (group_vars/gateway.yml)
 constellation_port: 6789
 constellation_bind: "{{ tailscale_ip }}:{{ constellation_port }}"
 
 constellation_metrics_port: 8765
 constellation_metrics_bind: "{{ tailscale_ip }}:{{ constellation_metrics_port }}"
+
+# <collection>:<did>s to drop
+# (this was an emergency write-perf rescue when people were batch-deleting
+# hundreds of thousands of app.teal.feed.play records each linking to a target
+# with millions of backlinks (last.fm). shouldn't be needed any more, remove
+# once we haven't used it for a while.)
+constellation_excludes: []
 
 # hopefully swap can be removed when we get constellation's peak mem usage down
 constellation_swapfile: /swapfile

@@ -8,8 +8,6 @@ gateway_sites:
     upstreams:
       - host: mikrokosmos
         backup: false
-      - host: orion
-        backup: true
       - host: constellation-serv-01
         backup: true
 

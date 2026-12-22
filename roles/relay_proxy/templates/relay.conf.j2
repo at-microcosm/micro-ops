@@ -1,0 +1,29 @@
+# Managed by Ansible (roles/relay_proxy)
+upstream relay_app {
+    server {{ relay_api_bind }};
+    keepalive 16;
+}
+
+# pass through websockets, use upstream keepalive for plain requests
+map $http_upgrade $relay_ws_connection {
+    default upgrade;
+    ''      '';
+}
+{% for name in relay_public_hosts if name in nginx_live_names %}
+
+server {
+    server_name {{ name }};
+    include snippets/tls-{{ name }}.conf;
+    include snippets/acme.conf;
+
+    access_log /var/log/nginx/relay-access.log exporter;
+    error_log /var/log/nginx/relay-error.log;
+
+    location / {
+        proxy_pass http://relay_app;
+        include snippets/proxy.conf;
+        proxy_set_header Upgrade $http_upgrade; # websockets
+        proxy_set_header Connection $relay_ws_connection;
+    }
+}
+{% endfor %}

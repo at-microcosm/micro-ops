@@ -1,0 +1,5 @@
+# Managed by Ansible (roles/relay). svlogd(8) rotation:
+# s: file bytes -> rotate
+# n: rotated files to keep
+s{{ relay_log_size }}
+n{{ relay_log_num }}

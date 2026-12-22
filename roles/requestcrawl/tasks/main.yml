@@ -1,0 +1,40 @@
+---
+# systemd-timer'ed requestCrawl
+
+- name: install jq
+  ansible.builtin.apt:
+    name: jq
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: install requestcrawl admin credentials
+  ansible.builtin.template:
+    src: relay-requestcrawl.env.j2
+    dest: "{{ requestcrawl_admin_env }}"
+    owner: "{{ relay_user }}"
+    group: "{{ relay_user }}"
+    mode: '0600'
+  diff: false
+
+- name: install requestcrawl script
+  ansible.builtin.template:
+    src: relay-requestcrawl.j2
+    dest: /usr/local/bin/relay-requestcrawl
+    mode: '0755'
+
+- name: install requestcrawl systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - relay-requestcrawl.service
+    - relay-requestcrawl.timer
+  notify: restart requestcrawl timer
+
+- name: enable requestcrawl timer
+  ansible.builtin.systemd_service:
+    name: relay-requestcrawl.timer
+    enabled: true
+    state: started
+    daemon_reload: true

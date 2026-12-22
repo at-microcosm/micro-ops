@@ -1,0 +1,10 @@
+# Managed by Ansible (roles/requestcrawl)
+[Unit]
+Description=periodic relay requestCrawl
+
+[Timer]
+OnCalendar={{ requestcrawl_oncalendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

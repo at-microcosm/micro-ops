@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Managed by Ansible (roles/requestcrawl).
+# grab pds list from mary's scraping and requestcrawl each one
+set -euo pipefail
+
+instances_url="{{ requestcrawl_instances_url }}"
+relay_url="{{ requestcrawl_relay_url }}"
+
+# RELAY_ADMIN_PASSWORD from a dedicated relay-owned env file (kept out of this
+# world-readable script)
+# shellcheck source=/dev/null
+source "{{ requestcrawl_admin_env }}"
+if [ -z "${RELAY_ADMIN_PASSWORD:-}" ]; then
+  echo "RELAY_ADMIN_PASSWORD not set (check {{ requestcrawl_admin_env }})" >&2
+  exit 1
+fi
+
+echo "fetching PDS list from $instances_url"
+pdses="$(curl -fsS --max-time 30 "$instances_url" \
+  | jq -r '.pdses | keys[] | select(startswith("https://"))')"
+
+count="$(printf '%s\n' "$pdses" | grep -c . || true)"
+echo "requesting crawl for $count PDSes"
+
+ok=0
+fail=0
+while IFS= read -r pds; do
+  [ -n "$pds" ] || continue
+  body="$(jq -nc --arg hostname "$pds" '{hostname: $hostname}')"
+  if curl -fsS --max-time 15 -u "admin:${RELAY_ADMIN_PASSWORD}" \
+      -H 'Content-Type: application/json' \
+      -X POST "${relay_url}/admin/pds/requestCrawl" \
+      --data "$body" >/dev/null; then
+    ok=$((ok + 1))
+  else
+    fail=$((fail + 1))
+    echo "requestCrawl failed for $pds" >&2
+  fi
+  sleep {{ requestcrawl_sleep }}
+done <<< "$pdses"
+
+echo "done: $ok ok, $fail failed"

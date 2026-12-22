@@ -1,0 +1,54 @@
+---
+relay_repo: https://github.com/bluesky-social/indigo.git
+relay_version: f9d1ca6f827dffed4bff4467470a5efdf1ea1810
+
+# match go.mod
+go_version: "1.26.10"
+go_arch: linux-amd64
+
+# for admin ui
+node_version: "24.16.0"
+node_arch: linux-x64
+
+relay_user: relay
+relay_home: /home/relay
+relay_admin_ui_dir: "{{ relay_home }}/indigo/cmd/relay/relay-admin-ui"
+relay_persist_dir: "{{ relay_home }}/relay-persist"
+relay_log_dir: /var/log/relay
+
+relay_log_size: 100000000 # 100mb/file
+relay_log_num: 20         # ~2G files retained
+
+relay_environment: prod
+relay_replay_window: 48h
+relay_host_concurrency: 4
+relay_trusted_domains: "*.host.bsky.network"
+relay_lenient_sync_validation: true
+
+relay_extra_env: {}
+
+relay_port: 2470
+relay_api_bind: "127.0.0.1:{{ relay_port }}"
+relay_metrics_port: 2471
+relay_metrics_listen: "{{ tailscale_ip }}:{{ relay_metrics_port }}"
+
+# postgres over unix socket
+relay_db_name: relay
+relay_db_user: relay
+relay_db_url: "postgres://{{ relay_db_user }}:{{ relay_db_password }}@/{{ relay_db_name }}?host=/run/postgresql/"
+
+requestcrawl_instances_url: https://raw.githubusercontent.com/mary-ext/atproto-scraping/refs/heads/trunk/dist/instances.json
+requestcrawl_relay_url: "http://{{ relay_api_bind }}" # requestcrawl via admin api
+requestcrawl_admin_env: "{{ relay_home }}/requestcrawl.env"
+requestcrawl_oncalendar: "*-*-* 0/6:00:00" # every 6h
+requestcrawl_sleep: "0.5" # between requests
+
+firewall_public_tcp: [80, 443]
+
+scrape_targets:
+  - job: host
+    port: "{{ node_exporter_port }}"
+    labels:
+      role: relay
+  - job: relay
+    port: "{{ relay_metrics_port }}"

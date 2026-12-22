@@ -12,6 +12,7 @@
 - import_playbook: jetstream.yml
 - import_playbook: lightrail.yml
 - import_playbook: plc.yml
+- import_playbook: relay.yml
 
 # no monitor.yml, run manually with --ask-become-pass
 

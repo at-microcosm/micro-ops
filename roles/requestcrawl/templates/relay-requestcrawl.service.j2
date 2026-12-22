@@ -1,0 +1,11 @@
+# Managed by Ansible (roles/requestcrawl)
+[Unit]
+Description=relay pds-scrape-and-requestCrawl
+Wants=network-online.target
+After=network-online.target relay.service
+
+[Service]
+Type=oneshot
+User={{ relay_user }}
+Group={{ relay_user }}
+ExecStart=/usr/local/bin/relay-requestcrawl

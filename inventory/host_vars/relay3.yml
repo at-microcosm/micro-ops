@@ -1,0 +1,10 @@
+---
+ansible_host: relay3
+public_ipv4: 54.38.80.110
+tailscale_ip: 100.64.127.103
+
+relay_public_hosts:
+  - relay3.fr.hose.cam
+relay_replay_window: 24h
+
+firewall_enabled: true

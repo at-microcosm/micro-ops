@@ -1,0 +1,17 @@
+---
+# tls for the relay's public names -> relay_api_bind
+
+- name: install relay site
+  ansible.builtin.template:
+    src: relay.conf.j2
+    dest: "/etc/nginx/sites-available/{{ relay_public_hosts[0] }}"
+  when: relay_public_hosts | intersect(nginx_live_names) | length > 0
+  notify: reload nginx
+
+- name: enable relay site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ relay_public_hosts[0] }}"
+    dest: "/etc/nginx/sites-enabled/{{ relay_public_hosts[0] }}"
+    state: link
+  when: relay_public_hosts | intersect(nginx_live_names) | length > 0
+  notify: reload nginx

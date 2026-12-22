@@ -1,0 +1,18 @@
+---
+- name: Deploy relay
+  hosts: relay
+  become: true
+  roles:
+    - base
+    - role: go_toolchain
+      tags: build
+    - role: node_toolchain # admin ui
+      tags: build
+    - relay
+    - role: requestcrawl
+      tags: requestcrawl
+    - role: nginx
+      nginx_names: "{{ relay_public_hosts }}"
+    - relay_proxy
+    - role: cert_check
+      cert_check_names: "{{ relay_public_hosts }}"

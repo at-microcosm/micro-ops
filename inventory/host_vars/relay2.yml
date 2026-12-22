@@ -1,0 +1,11 @@
+---
+ansible_host: relay2
+public_ipv4: 38.143.58.47
+tailscale_ip: 100.126.190.18
+
+relay_public_hosts:
+  - relay2.fire.hose.cam
+  - relay.fire.hose.cam
+relay_replay_window: 48h
+
+firewall_enabled: true

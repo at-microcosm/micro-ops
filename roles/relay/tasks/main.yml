@@ -1,0 +1,182 @@
+---
+# indigo relay
+#
+# tags:
+#   - `build`: deps + compile (relay and admin ui)
+#   - `service`: config + systemd
+
+- name: resolve per-host settings # or fail fast
+  ansible.builtin.set_fact:
+    relay_public_hosts: "{{ relay_public_hosts }}"
+    relay_extra_env: "{{ relay_extra_env }}"
+  tags: service
+
+- name: resolve passwords # or fail fast
+  ansible.builtin.set_fact:
+    relay_db_password: "{{ relay_db_password }}"
+    relay_admin_password: "{{ relay_admin_password }}"
+  no_log: true
+  tags: service
+
+- name: install deps
+  ansible.builtin.apt:
+    name:
+      - git
+      - build-essential
+      - runit # svlogd
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [build, service]
+
+# from legacy hosts with db already present
+- name: check for the relay's postgres role
+  become: true
+  become_user: postgres
+  ansible.builtin.command:
+    cmd: psql -tAc "select 1 from pg_roles where rolname = '{{ relay_db_user }}'"
+    chdir: /tmp
+  register: relay_db_role
+  changed_when: false
+  check_mode: false
+  tags: service
+
+- name: make sure the relay db exists
+  ansible.builtin.assert:
+    that: relay_db_role.stdout == '1'
+    fail_msg: >-
+      postgres has no `{{ relay_db_user }}` role. roles/relay doesn't provision
+      new relay databases yet
+    quiet: true
+  tags: service
+
+- name: create relay user
+  ansible.builtin.user:
+    name: "{{ relay_user }}"
+    home: "{{ relay_home }}"
+    shell: /bin/bash
+    create_home: true
+  tags: [build, service]
+
+- name: create relay persist dir
+  ansible.builtin.file:
+    path: "{{ relay_persist_dir }}"
+    state: directory
+    owner: "{{ relay_user }}"
+    group: "{{ relay_user }}"
+    mode: '0750'
+  tags: service
+
+- name: create relay log dir
+  ansible.builtin.file:
+    path: "{{ relay_log_dir }}"
+    state: directory
+    owner: "{{ relay_user }}"
+    group: "{{ relay_user }}"
+    mode: '0750'
+  tags: service
+
+- name: configure svlogd rotation
+  ansible.builtin.template:
+    src: svlogd-config.j2
+    dest: "{{ relay_log_dir }}/config"
+    owner: "{{ relay_user }}"
+    group: "{{ relay_user }}"
+    mode: '0644'
+  notify: restart relay
+  tags: service
+
+- name: clone/update indigo
+  become: true
+  become_user: "{{ relay_user }}"
+  ansible.builtin.git:
+    repo: "{{ relay_repo }}"
+    dest: "{{ relay_home }}/indigo"
+    version: "{{ relay_version }}"
+  register: relay_repo_co
+  tags: build
+
+- name: check for a built relay
+  ansible.builtin.stat:
+    path: "{{ relay_home }}/bin/relay"
+  register: relay_binary
+  tags: build
+
+- name: build relay
+  become: true
+  become_user: "{{ relay_user }}"
+  ansible.builtin.command:
+    cmd: /usr/local/go/bin/go build -o {{ relay_home }}/bin/relay ./cmd/relay
+    chdir: "{{ relay_home }}/indigo"
+  environment:
+    GOTOOLCHAIN: local # update go_version when go.mod updates
+    HOME: "{{ relay_home }}"
+    GOPATH: "{{ relay_home }}/go"
+    GOCACHE: "{{ relay_home }}/.cache/go-build"
+  when: relay_repo_co.changed or not relay_binary.stat.exists or force_build is defined
+  notify: restart relay
+  tags: build
+
+- name: check for a built admin ui
+  ansible.builtin.stat:
+    path: "{{ relay_admin_ui_dir }}/dist"
+  register: relay_admin_ui_dist
+  tags: build
+
+- name: install admin ui dependencies
+  become: true
+  become_user: "{{ relay_user }}"
+  ansible.builtin.command:
+    cmd: /usr/local/node/bin/yarn install --frozen-lockfile
+    chdir: "{{ relay_admin_ui_dir }}"
+  environment:
+    PATH: "/usr/local/node/bin:/usr/bin:/bin"
+    HOME: "{{ relay_home }}"
+  when: relay_repo_co.changed or not relay_admin_ui_dist.stat.exists or force_build is defined
+  tags: build
+
+- name: build admin ui
+  become: true
+  become_user: "{{ relay_user }}"
+  ansible.builtin.command:
+    cmd: /usr/local/node/bin/yarn build
+    chdir: "{{ relay_admin_ui_dir }}"
+  environment:
+    PATH: "/usr/local/node/bin:/usr/bin:/bin"
+    HOME: "{{ relay_home }}"
+  when: relay_repo_co.changed or not relay_admin_ui_dist.stat.exists or force_build is defined
+  tags: build
+
+- name: serve the admin ui from the relay's public dir
+  ansible.builtin.file:
+    src: "{{ relay_admin_ui_dir }}/dist"
+    dest: "{{ relay_home }}/public"
+    state: link
+    owner: "{{ relay_user }}"
+    group: "{{ relay_user }}"
+  tags: [build, service]
+
+- name: install relay environment file
+  ansible.builtin.template:
+    src: relay.env.j2
+    dest: "{{ relay_home }}/relay.env"
+    owner: "{{ relay_user }}"
+    group: "{{ relay_user }}"
+    mode: '0640'
+  notify: restart relay
+  tags: service
+
+- name: install relay systemd unit
+  ansible.builtin.template:
+    src: relay.service.j2
+    dest: /etc/systemd/system/relay.service
+    mode: '0644'
+  notify: restart relay
+  tags: service
+
+- name: enable relay
+  ansible.builtin.systemd_service:
+    name: relay
+    enabled: true
+    state: started
+    daemon_reload: true
+  tags: service

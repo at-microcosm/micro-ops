@@ -11,8 +11,7 @@ ssh_admins:
     rsa: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC/MuOrlhH1QVJkub/pj4NBKouotS0e/scSMWtCUZfC8kR3HPamZpee/coPthSDGr8Mjz9yygAxJqsdmmTNF5AQkGQ7BuhHjdQUeCPPhruiXhG1Z72nDbaqtabhDxtarG3Z7abIe691WPUZy7lcs+33Db0nmhGlRmNGhJirdn+s9RdLetR7wHKsIDnbNzL6KTPXjqgGN8pJI5XnK8b3usqmmn9spMfdRqN4GeNP3lXA2cMnfg8ZmRZMZer4706ov5d9YQzAo65OYWuL/9w4k3PTYKwy3ExBypt7d1kIm1Fg3Tk452uvoqf8K1aw8TI7jdX5HIIkE8y6tahD1dj9e//2UejUPvYP9YhNz/rizpMbI95Vg3Bry42LgAvcQGxSVySBuxREiefCHnJSywUDNbYbmPjoRbkg+b9tcjjRHe+3hYsBZ7VVmOjt+qB8LGJISiwn8xcgqZhfTjzguDi8mP64NAMWL6SoLUWKEDJNKGO4EO6kjUJtkxZGUa+fp/NoOyFzHCdh6peqaONTojCdJMTC36Sqs5GQEDroDEV6A129lRSviifn/Ipqnd9ZMefB7hEypc83zMrR6B3aK7jwACOdzzioAe1v+8zOLAJY6B83/VyWUSxzd4HPsBgt05N/37Sf5iIB3oyi4RIV/XL8HL5UjPX5RIZCcaiD9dAUfQTbUw== spaaace"
 
 # unconditional included key (backup while updating to pq, to be removed)
-ssh_keys_always:
-  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIESHdzy++lImFF52Z5CzpyeDAjM8EANwglAixsOsVCzP spaaace" # until the new keys are verified
+ssh_keys_always: []
 
 node_exporter_version: "1.9.1"
 node_exporter_arch: linux-amd64 # override in host_vars for hosts on others

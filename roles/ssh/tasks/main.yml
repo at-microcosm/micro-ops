@@ -1,10 +1,8 @@
 ---
 # configure ssh servers:
-# - key-only logins
-# - TODO: sync authorized keys
+# - key-only logins, pq or rsa >= 3072 where we can't pq yet
 #
 # sshd's config is first-value-wins, so `00-` overrides whatever else on host.
-# (the assertion makes sure this actually works)
 
 - name: key-only sshd
   ansible.builtin.copy:
@@ -14,6 +12,15 @@
       PermitRootLogin prohibit-password
       PasswordAuthentication no
       KbdInteractiveAuthentication no
+    mode: '0644'
+  notify: reload ssh
+
+- name: minimum rsa key size
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-rsa-size.conf
+    content: |
+      # Managed by Ansible (roles/ssh)
+      RequiredRSASize 3072
     mode: '0644'
   notify: reload ssh
 
@@ -33,3 +40,48 @@
       sshd is allowing password logins! check in /etc/ssh/sshd_config.d/, or
       above the `Include` line in /etc/ssh/sshd_config
     quiet: true
+
+- name: make sure small rsa keys are refused
+  ansible.builtin.assert:
+    that: "'requiredrsasize 3072' in ssh_effective.stdout_lines"
+    fail_msg: >-
+      sshd RequiredRSASize not 3072. check /etc/ssh/sshd_config.d/, or above the
+      `Include` line in /etc/ssh/sshd_config
+    quiet: true
+
+- name: list key types sshd accepts
+  ansible.builtin.set_fact:
+    ssh_accepted_types: "{{ (ssh_effective.stdout_lines | select('match', '^pubkeyacceptedalgorithms ') | first).split()[1].split(',') }}"
+    ssh_login_keys: []
+
+- name: pick login keys
+  ansible.builtin.set_fact:
+    ssh_login_keys: >-
+      {{ ssh_login_keys + [{
+           'admin': item.name,
+           'key': item.key if item.key is defined and item.key.split()[0] in ssh_accepted_types else item.rsa
+         }] }}
+  loop: "{{ ssh_admins }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# to confirm we're using pq where we should be
+- name: show login key types
+  ansible.builtin.debug:
+    msg: "{{ item.admin }}: {{ item.key.split()[0] }}"
+  loop: "{{ ssh_login_keys }}"
+  loop_control:
+    label: "{{ item.admin }}"
+
+- name: install authorized keys
+  vars:
+    ssh_login_user: "{{ ansible_user | default('root') }}"
+  ansible.builtin.copy:
+    dest: "~{{ ssh_login_user }}/.ssh/authorized_keys"
+    content: |
+      # Managed by Ansible (roles/ssh)
+      {{ ((ssh_login_keys | map(attribute='key') | list) + ssh_keys_always) | join('\n') }}
+    owner: "{{ ssh_login_user }}"
+    group: "{{ ssh_login_user }}"
+    mode: '0600'
+    backup: true

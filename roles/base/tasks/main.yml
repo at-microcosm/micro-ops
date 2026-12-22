@@ -4,6 +4,7 @@
 - name: ssh
   ansible.builtin.import_role:
     name: ssh
+  tags: ssh
 
 # for public hosts
 - name: firewall

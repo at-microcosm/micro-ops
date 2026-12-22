@@ -25,5 +25,14 @@ server {
         proxy_set_header Upgrade $http_upgrade; # websockets
         proxy_set_header Connection $relay_ws_connection;
     }
+
+    # strip Origin for websockets for browers bc bsky ships weird defaults
+    location = /xrpc/com.atproto.sync.subscribeRepos {
+        proxy_pass http://relay_app;
+        include snippets/proxy.conf;
+        proxy_set_header Upgrade $http_upgrade; # websockets
+        proxy_set_header Connection $relay_ws_connection;
+        proxy_set_header Origin "";
+    }
 }
 {% endfor %}

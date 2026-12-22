@@ -1,0 +1,11 @@
+---
+ansible_host: jetstream2
+public_ipv4: 138.199.212.60
+tailscale_ip: 100.102.162.101
+public_ipv6: 2a01:4f8:c0c:8d26::1
+
+jetstream_public_host: jetstream2.fr.hose.cam
+jetstream_ws_url: wss://relay3.fr.hose.cam/xrpc/com.atproto.sync.subscribeRepos
+jetstream_event_ttl: 6h
+
+firewall_enabled: true

@@ -34,6 +34,17 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: read nginx version
+  ansible.builtin.command: nginx -v
+  register: nginx_version_out
+  changed_when: false
+  check_mode: false
+
+# `http2` is nginx >= 1.25.1
+- name: check for http2 directive support
+  ansible.builtin.set_fact:
+    nginx_has_http2_directive: "{{ (nginx_version_out.stderr | regex_search('nginx/([0-9.]+)', '\\1') | first) is version('1.25.1', '>=') }}"
+
 - name: create acme webroot
   ansible.builtin.file:
     path: "{{ nginx_acme_webroot }}"

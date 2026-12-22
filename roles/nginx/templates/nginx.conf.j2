@@ -33,8 +33,10 @@ http {
     ssl_session_timeout 1d;
     ssl_session_tickets off;
 
+{% if nginx_has_http2_directive %}
     # websockets still get http/1.1
     http2 on;
+{% endif %}
 
     ##
     # logs

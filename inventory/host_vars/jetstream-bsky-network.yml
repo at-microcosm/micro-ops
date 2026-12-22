@@ -1,0 +1,11 @@
+---
+ansible_host: jetstream-bsky-network
+public_ipv4: 5.161.114.33
+tailscale_ip: 100.93.116.20
+public_ipv6: 2a01:4ff:f0:6ade::1
+
+jetstream_public_host: jetstream1.us-east.fire.hose.cam
+jetstream_ws_url: wss://bsky.network/xrpc/com.atproto.sync.subscribeRepos
+jetstream_event_ttl: 36h
+
+firewall_enabled: true

@@ -1,5 +1,10 @@
 ---
 
+- name: resolve per-host settings # or fail fast
+  ansible.builtin.set_fact:
+    jetstream_public_host: "{{ jetstream_public_host }}"
+    jetstream_ws_url: "{{ jetstream_ws_url }}"
+
 - name: "deps"
   ansible.builtin.apt:
     name:

@@ -10,4 +10,8 @@ tailscale_ip: 100.118.230.84
 # public_ipv6_prefix_len: 64
 # public_ipv6_gateway: TODO
 
+jetstream_public_host: jetstream.fire.hose.cam
+jetstream_ws_url: wss://relay.fire.hose.cam/xrpc/com.atproto.sync.subscribeRepos
+jetstream_data_dir: /var/lib/jetstream
+
 firewall_enabled: true

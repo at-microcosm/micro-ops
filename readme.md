@@ -107,3 +107,16 @@ mv ./data-download ./data
 # and then as a user who can systemctl,
 systemctl start constellation
 ```
+
+
+## ssh
+
+to rotate keys without fully rerunning all playbooks,
+
+```bash
+ansible-playbook -e @secrets.yml --tags ssh playbooks/site.yml
+ansible-playbook -e @secrets.yml --tags ssh -K playbooks/monitor.yml
+
+# dry run edition:
+ansible-playbook -e @secrets.yml --tags ssh playbooks/site.yml --check --diff
+```
